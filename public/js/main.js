@@ -186,10 +186,12 @@
 
   // ---------------- boot ----------------
   async function boot() {
+    const linkedGuide = location.hash === '#net-guide' && $('#net-guide');
     try { SITE = await (await fetch('/api/public/site')).json(); }
     catch { SITE = { products: [], settings: {}, shipping: [], payments: [] }; }
-    renderSettings(); renderProducts(); updateCartUI(); initReveal(); checkCustomer(); loadNetParts(); initHeroUI();
-    initProductControls(); initExtras(); injectProductSchema(); loadPartnerProducts();
+    renderSettings(); renderProducts(); updateCartUI(); initReveal(); checkCustomer(); initHeroUI();
+    initProductControls(); initExtras(); injectProductSchema();
+    const sections = [loadNetParts(), loadPartnerProducts()];
     setTimeout(() => {
       initStickyBottomCTA();
       initPinchZoom();
@@ -197,6 +199,14 @@
       simplifyCheckoutForMobile();
       lazyLoadImages();
     }, 100);
+
+    // A direct link can land too early, before the catalog and diagram take up space.
+    if (linkedGuide) {
+      await Promise.allSettled(sections);
+      const diagram = $('#diagramWrap img');
+      if (diagram && !diagram.complete) await diagram.decode().catch(() => {});
+      if (location.hash === '#net-guide') linkedGuide.scrollIntoView({ behavior: 'instant' });
+    }
   }
 
   // ---------------- partner marketplace ----------------
